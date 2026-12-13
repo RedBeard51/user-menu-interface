@@ -5,21 +5,16 @@ import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JTextArea;
 import javax.swing.ImageIcon;
-import javax.swing.JButton;
 import javax.swing.JFileChooser;
 import javax.swing.JFrame;
-import javax.swing.JLabel;
 import javax.swing.JMenu;
 import javax.swing.JScrollPane;
-import javax.swing.JTextField;
-import javax.swing.SwingUtilities;
 
 import java.awt.FlowLayout;
 import java.awt.Graphics2D;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.awt.Color;
-import java.awt.MenuBar;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 import java.awt.image.BufferedImage;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -31,9 +26,6 @@ import java.io.IOException;
 
 public class MainWindow {
 	private final JFrame frame;
-	// private final Color greenColor;
-	private final JMenu menu = new JMenu("Options");
-	private final JMenuItem dateItem;
 	private final JTextArea textArea;
 	private static final Random RANDOM = new Random();
 
@@ -41,19 +33,23 @@ public class MainWindow {
 
 	public MainWindow() {
 		frame = new JFrame("Menu GUI");
-		frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-		frame.setSize(400, 300);
+		frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
+		frame.addWindowListener(new WindowAdapter() {
+		    @Override
+		    public void windowClosing(WindowEvent e) {
+		        exitApp();
+		    }
+		});
+		frame.setSize(400, 200);
 		frame.setLayout(new FlowLayout());
 		frame.setLocationRelativeTo(null);
 
-		textArea = new JTextArea(5, 30);
+		textArea = new JTextArea(5, 20);
 		JScrollPane scrollPane = new JScrollPane(textArea);
 
 		JMenuBar menuBar = new JMenuBar();
-
-		frame.setJMenuBar(menuBar);
-
-		dateItem = new JMenuItem("Date & Time");
+		JMenu menu = new JMenu("Options ▾");
+		JMenuItem dateItem = new JMenuItem("Date & Time");
 		dateItem.addActionListener(e -> showDateTime());
 		menu.add(dateItem);
 
@@ -63,25 +59,20 @@ public class MainWindow {
 
 		String hex = String.format("#%02X%02X%02X", greenHue.getRed(), greenHue.getGreen(), greenHue.getBlue());
 		JMenuItem colorItem = new JMenuItem("Green Background " + hex);
+		colorItem.setIcon(makeSwatch(greenHue));
 		colorItem.addActionListener(e -> changeBackground());
 		menu.add(colorItem);
 
-		BufferedImage swatch = new BufferedImage(12, 12, BufferedImage.TYPE_INT_RGB);
-		Graphics2D g = swatch.createGraphics();
-		g.setColor(greenHue);
-		g.fillRect(0, 0, 12, 12);
-		g.dispose();
-		colorItem.setIcon(new ImageIcon(swatch));
-		
 		JMenuItem exitItem = new JMenuItem("Exit");
 		exitItem.addActionListener(e -> exitApp());
 		menu.addSeparator();
 		menu.add(exitItem);
-		
+
 		menuBar.add(menu);
+		frame.setJMenuBar(menuBar);
 		frame.add(scrollPane);
 		frame.setVisible(true);
-	};
+	}
 
 	private static Color randomGreen() {
 		float degrees = 90 + RANDOM.nextFloat() * 60;
@@ -91,10 +82,23 @@ public class MainWindow {
 		return Color.getHSBColor(hue, saturation, brightness);
 	}
 
-	private String dateTimeFormatter() {
+	private static ImageIcon makeSwatch(Color color) {
+		BufferedImage swatch = new BufferedImage(12, 12, BufferedImage.TYPE_INT_RGB);
+		Graphics2D g = swatch.createGraphics();
+		g.setColor(color);
+		g.fillRect(0, 0, 12, 12);
+		g.dispose();
+		return new ImageIcon(swatch);
+	}
+
+	private String currentDateTime() {
 		LocalDateTime dateTime = LocalDateTime.now();
-		DateTimeFormatter formatDateTime = DateTimeFormatter.ofPattern("MM-dd-yyyy HH:mm:ss");
-		return dateTime.format(formatDateTime);
+		DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MM-dd-yyyy HH:mm:ss");
+		return dateTime.format(formatter);
+	}
+
+	private void showDateTime() {
+		textArea.setText(currentDateTime());
 	}
 
 	private void saveToFile() {
@@ -104,24 +108,19 @@ public class MainWindow {
 			if (chooser.showSaveDialog(frame) == JFileChooser.APPROVE_OPTION) {
 				Path path = chooser.getSelectedFile().toPath();
 				Files.writeString(path, textArea.getText());
-				JOptionPane.showMessageDialog(frame, "Saved to " + path);
+				JOptionPane.showMessageDialog(frame, "Saved to " + path, "Saved", JOptionPane.INFORMATION_MESSAGE);
 			}
 		} catch (IOException ex) {
-			JOptionPane.showMessageDialog(frame, "Could not save: " + ex.getMessage());
+			JOptionPane.showMessageDialog(frame, "Could not save: " + ex.getMessage(), "Save Failed", JOptionPane.ERROR_MESSAGE);
 		}
-	}
-
-	private void showDateTime() {
-		textArea.setText(dateTimeFormatter());
 	}
 
 	private void changeBackground() {
 		frame.getContentPane().setBackground(greenHue);
-
 	}
-	
+
 	private void exitApp() {
-		JOptionPane.showMessageDialog(frame, "Have a nice day :)");
+		JOptionPane.showMessageDialog(frame, "Have a nice day :)", "Goodbye", JOptionPane.INFORMATION_MESSAGE);
 		System.exit(0);
 	}
 }
