@@ -6,7 +6,6 @@ import java.awt.Graphics2D;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.image.BufferedImage;
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -15,7 +14,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.Random;
 
 import javax.swing.ImageIcon;
-import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JMenu;
 import javax.swing.JMenuBar;
@@ -26,14 +24,16 @@ import javax.swing.JTextArea;
 
 /**
  * Main application window. Its Options menu shows the current date and time,
- * saves the text area to a file, changes the background to a random green, and
+ * saves the text area to log.txt, changes the background to a random green, and
  * exits the program.
  */
 public class MainWindow {
 	private static final Random RANDOM = new Random();
+	// Improved: the file name is fixed, so every save goes to log.txt
+	private static final Path LOG_FILE = Path.of("log.txt");
 	private final JFrame frame;
 	private final JTextArea textArea;
-	
+
 	/**
 	 * Random green chosen once per run and reused every time the background
 	 * changes.
@@ -135,19 +135,15 @@ public class MainWindow {
 	}
 
 	/**
-	 * Lets the user choose where to save the text area contents, with log.txt as
-	 * the default name. Shows a confirmation if the save works and an error message
-	 * if it fails.
+	 * Writes the text area contents to log.txt in the folder the program runs from.
+	 * Shows a confirmation if the save works and an error message if it fails.
 	 */
 	private void saveToFile() {
 		try {
-			JFileChooser chooser = new JFileChooser();
-			chooser.setSelectedFile(new File("log.txt"));
-			if (chooser.showSaveDialog(frame) == JFileChooser.APPROVE_OPTION) {
-				Path path = chooser.getSelectedFile().toPath();
-				Files.writeString(path, textArea.getText());
-				JOptionPane.showMessageDialog(frame, "Saved to " + path, "Saved", JOptionPane.INFORMATION_MESSAGE);
-			}
+			// Improved: saves straight to log.txt instead of opening a file chooser
+			Files.writeString(LOG_FILE, textArea.getText());
+			JOptionPane.showMessageDialog(frame, "Saved to " + LOG_FILE.toAbsolutePath(), "Saved",
+					JOptionPane.INFORMATION_MESSAGE);
 		} catch (IOException ex) {
 			JOptionPane.showMessageDialog(frame, "Could not save: " + ex.getMessage(), "Save Failed",
 					JOptionPane.ERROR_MESSAGE);
